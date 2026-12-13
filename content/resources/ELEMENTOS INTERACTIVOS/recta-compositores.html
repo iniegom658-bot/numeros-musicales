@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compositores en la recta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y escolar, como una lámina de aula bien hecha
+   IDEA: la banda de periodos del libro de música convertida en recta numérica
+   PICTURE: la recta con periodos de colores y vidas como segmentos cerrados
+   COLOUR and TYPE: azul de la banda del libro, pasteles de cada periodo, acento coral; Archivo
+   LAYOUT: título breve, recta a todo ancho, debajo panel de explorar y de practicar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11161d);--ink:light-dark(#14202e,#e9eef4);--sub:light-dark(#5b6876,#9aa7b5);--line:light-dark(#dfe4ea,#273240);--band:light-dark(#2463ad,#3b7fd0);--acc:#e0603a;--card:light-dark(#f3f6fa,#18202a);--ok:light-dark(#1f7a3a,#5fcf86);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.band{background:var(--band);color:#fff;padding-bottom:18px}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+header p{margin:0;max-width:68ch;opacity:.92}
+.tabs{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #ffffffaa;background:transparent;color:#fff;cursor:pointer;font-weight:500}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--band);border-color:#fff}
+.tabs button:focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
+</style>
+<header class="band"><div class="wrap">
+<h1>Compositores en la recta</h1>
+<p>Cada periodo de la música es un intervalo y cada vida es un intervalo cerrado [nacimiento, muerte]. Los años antes de Cristo son números negativos.</p>
+<div class="tabs" role="group" aria-label="Modo">
+<button id="tExp" aria-pressed="true">Explorar</button>
+<button id="tPra" aria-pressed="false">Practicar</button>
+</div>
+</div></header>
+
+<style>
+.fig{position:relative;height:var(--h,560px)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--sub);margin-bottom:8px}
+.key svg{vertical-align:middle;margin-right:6px}
+svg text{font-family:Archivo,system-ui,sans-serif}
+.pb,.cr{cursor:pointer}.cr:focus{outline:none}.cr:focus-visible rect.hit{stroke:var(--acc);stroke-width:2}
+</style>
+<section class="band" style="padding-bottom:8px"><div class="wrap">
+<div class="key"><span><svg width="34" height="10" aria-hidden="true"><line x1="5" y1="5" x2="29" y2="5" stroke="currentColor" stroke-width="3"/><circle cx="5" cy="5" r="4" fill="currentColor"/><circle cx="29" cy="5" r="4" fill="currentColor"/></svg>Intervalo cerrado: el punto relleno indica que el extremo está incluido</span><span>≈ cambio de escala</span><span id="hint">Pulsa un periodo o dos compositores</span></div>
+<div class="fig" id="fig"><svg id="s" role="img" aria-label="Recta numérica con periodos musicales y vidas de compositores"></svg></div>
+</div></section>
+
+<style>
+.panel{background:var(--card);border-radius:14px;padding:18px 20px}
+.panel h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+.muted{color:var(--sub)}
+.gen{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.gen div{background:var(--bg);border-radius:10px;padding:10px 12px}
+.gen b{display:block;font-size:13px;color:var(--sub);font-weight:500}
+.big{font-size:clamp(22px,3vw,30px);font-weight:700;white-space:nowrap}
+</style>
+<section class="band" id="exp" style="padding-top:8px"><div class="wrap">
+<div class="panel" id="info" aria-live="polite"><h2>Explorar</h2><p class="muted" style="margin:0">Pulsa un periodo para ver sus géneros. Pulsa dos compositores para calcular la intersección de sus vidas: ¿coincidieron?</p></div>
+</div></section>
+
+<style>
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}
+.row label{display:flex;flex-direction:column;font-size:13px;color:var(--sub);gap:4px}
+.row input,.row select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:9em}
+.row select{width:15em}
+.row input:focus-visible,.row select:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:0;background:var(--band);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--band);border:1.5px solid var(--band)}
+.fb{margin-top:12px;font-weight:500}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.score{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+</style>
+<section class="band" id="pra" hidden style="padding-top:8px"><div class="wrap">
+<div class="panel">
+<h2 id="pq">Coloca a…</h2>
+<p class="muted" style="margin:0">Escribe su vida como intervalo y elige el periodo en el que nació. Si aciertas, aparece en la recta.</p>
+<div class="row">
+<label>Nacimiento<input id="iA" inputmode="numeric" autocomplete="off"></label>
+<label>Muerte<input id="iB" inputmode="numeric" autocomplete="off"></label>
+<label>Periodo en el que nació<select id="iP"></select></label>
+<button class="btn" id="chk">Comprobar</button>
+<button class="btn ghost" id="skip">Otro</button>
+</div>
+<div class="fb" id="fb" aria-live="polite"></div>
+<div class="score muted"><span>Colocados: <b id="nOk">0</b> de <b id="nTot">16</b></span><button class="btn ghost" id="reset" style="min-height:36px;padding:0 12px">Empezar de nuevo</button></div>
+</div>
+</div></section>
+
+
+<script>
+{
+const P=[
+['Prehistoria',-50000,-5000,'#c9c6bc',null],
+['Edad Antigua',-5000,476,'#a9a69d',null],
+['Edad Media',476,1453,'#9cc7ee',[['Religiosa','Gregoriano, cantigas'],['Profana','Trovadores, juglares']]],
+['Renacimiento',1453,1600,'#b5d89a',[['Religiosa','Misa, motete'],['Profana','Madrigal, chanson, villancico']]],
+['Barroco',1600,1750,'#fbe39a',[['Vocal','Ópera, oratorio, pasión'],['Instrumental','Fuga, suite, concerto grosso, concerto solista']]],
+['Clasicismo',1750,1820,'#f7c57a',[['Vocal','Ópera, ópera bufa'],['Instrumental','Sonata, cuarteto, concierto, sinfonía']]],
+['Romanticismo',1820,1900,'#f4a3a0',[['Vocal','Ópera, lied, zarzuela'],['Instrumental','Piano, poema sinfónico, sinfonía programática']]],
+['Moderna o contemporánea',1900,null,'#c3b8e6',[['Corrientes','Impresionismo, expresionismo']]]];
+const NOW=new Date().getFullYear();P[7][2]=NOW;
+const C=[['Hildegarda de Bingen',1098,1179],['Vivaldi',1678,1741],['Bach',1685,1750],['Händel',1685,1759],['Haydn',1732,1809],['Mozart',1756,1791],['Beethoven',1770,1827],['Paganini',1782,1840],['Schubert',1797,1828],['Chopin',1810,1849],['Wagner',1813,1883],['Verdi',1813,1901],['Strauss',1825,1899],['Brahms',1833,1897],['Tchaikovsky',1840,1893],['Manuel de Falla',1876,1946]];
+const short={'Prehistoria':'Prehist.','Edad Antigua':'Antigua','Moderna o contemporánea':'Contemporánea','Hildegarda de Bingen':'Hildegarda','Manuel de Falla':'M. de Falla'};
+const fmt=v=>v<0?'−'+Math.abs(v):String(v);
+const iv=(a,b)=>'['+fmt(a)+', '+(b===NOW?'hoy':fmt(b))+']';
+const perOf=y=>P.find(p=>y>=p[1]&&y<p[2])||P[7];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const s=document.getElementById('s'),fig=document.getElementById('fig'),info=document.getElementById('info');
+let mode='exp',sel=[],placed=new Set(),cur=0;
+function dark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
+function draw(){
+const W=s.clientWidth,H=s.clientHeight,narrow=W<560,d=dark();
+const ink=d?'#e9eef4':'#14202e',sub=d?'#9aa7b5':'#5b6876',grid=d?'#273240':'#e3e8ee',bar=d?'#7fb3ec':'#2463ad',acc='#e0603a',bg=d?'#11161d':'#ffffff';
+const L=narrow?84:156,R=W-(narrow?18:70);
+const k=[[-50000,L],[-5000,L+(R-L)*0.05],[476,L+(R-L)*0.10],[1453,L+(R-L)*0.24],[NOW,R]];
+const x=y=>{for(let i=0;i<k.length-1;i++){const[a,pa]=k[i],[b,pb]=k[i+1];if(y<=b)return pa+(y-a)/(b-a)*(pb-pa)}return R};
+const top=narrow?96:92,rowH=(H-top-44)/C.length,bot=top+C.length*rowH;
+const barY=top-40,barH=26,yrY=barY-8;
+let h='';
+const tw=(t,f)=>t.length*f*0.56+6;const tiny={'Prehistoria':'Preh.','Edad Antigua':'Ant.','Clasicismo':'Clás.','Romanticismo':'Rom.','Renacimiento':'Renac.','Moderna o contemporánea':'Contemp.'};
+P.forEach((p,i)=>{const a=x(p[1]),b=x(p[2]),w=b-a;let nm=p[0],fs=narrow?11:12;
+for(const cand of [[p[0],fs],[short[p[0]]||p[0],fs],[short[p[0]]||p[0],10],[tiny[p[0]]||p[0],10]]){nm=cand[0];fs=cand[1];if(tw(nm,fs)<=w)break}
+const fits=tw(nm,fs)<=w;
+h+=`<g class="pb" data-p="${i}"><rect x="${a}" y="${top-6}" width="${w}" height="${bot-top+6}" fill="${p[3]}" opacity="${d?.2:.3}"/>`;
+h+=`<rect x="${a+1}" y="${barY}" width="${Math.max(1,w-2)}" height="${barH}" rx="4" fill="${p[3]}"/>`;
+h+=`<line x1="${a+1}" x2="${a+1}" y1="${barY-4}" y2="${barY+barH}" stroke="${ink}" stroke-width="1.5"/><line x1="${b-1}" x2="${b-1}" y1="${barY-4}" y2="${barY+barH}" stroke="${ink}" stroke-width="1.5"/>`;
+if(fits)h+=`<text x="${(a+b)/2}" y="${barY+barH/2+4}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#14202e">${esc(nm)}</text>`;
+else if(!narrow)h+=`<text x="${(a+b)/2}" y="${barY+barH+14}" text-anchor="middle" font-size="10" font-weight="700" fill="${ink}">${esc(nm)}</text>`;
+h+='</g>'});
+const ticks=[[-50000,'−50000'],[-5000,'−5000'],[476,'476'],[1453,'1453'],[1600,'1600'],[1750,'1750'],[1820,'1820'],[1900,'1900'],[NOW,'hoy']];
+let lastX=-1e9,lvl=0;
+ticks.forEach(([t,l])=>{if(narrow&&t<1453){h+=`<line x1="${x(t)}" x2="${x(t)}" y1="${top-6}" y2="${bot}" stroke="${grid}"/>`;return}const tx=x(t),w=l.length*6.4+6;lvl=(tx-lastX<w)?(lvl?0:1):0;lastX=tx;
+h+=`<text x="${tx}" y="${yrY-lvl*14}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}">${l}</text>`;
+h+=`<line x1="${tx}" x2="${tx}" y1="${top-6}" y2="${bot}" stroke="${grid}"/>`;});
+h+=`<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" stroke="${sub}" stroke-width="1.5"/>`;
+[k[1][1],k[2][1],k[3][1]].forEach(p=>h+=`<text x="${p}" y="${bot+5}" text-anchor="middle" font-size="14" fill="${sub}">≈</text>`);
+if(sel.length===2){const A=C[sel[0]],B=C[sel[1]],lo=Math.max(A[1],B[1]),hi=Math.min(A[2],B[2]);if(lo<=hi)h+=`<rect x="${x(lo)}" y="${top-10}" width="${Math.max(2,x(hi)-x(lo))}" height="${bot-top+10}" fill="${acc}" opacity=".16"/>`}
+C.forEach((c,i)=>{const y=top+i*rowH+rowH/2,a=x(c[1]),b=x(c[2]),on=sel.includes(i),show=mode==='exp'||placed.has(i),now=mode==='pra'&&i===cur;
+const col=on?acc:bar;
+h+=`<g class="cr" data-c="${i}" tabindex="${mode==='exp'?0:-1}" role="button" aria-label="${esc(c[0])}"><rect class="hit" x="0" y="${y-rowH/2}" width="${W}" height="${rowH}" fill="transparent"/>`;
+h+=`<text x="${L-8}" y="${y+4}" text-anchor="end" font-size="${narrow?11:13}" font-weight="${on||now?700:400}" fill="${now?acc:ink}">${esc(narrow?(short[c[0]]||c[0]):c[0])}</text>`;
+if(show){h+=`<line x1="${a}" x2="${b}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${on?5:3.5}"/><circle cx="${a}" cy="${y}" r="4.5" fill="${col}" stroke="${bg}" stroke-width="1.5"/><circle cx="${b}" cy="${y}" r="4.5" fill="${col}" stroke="${bg}" stroke-width="1.5"/>`;
+if(!narrow)h+=`<text x="${b+7}" y="${y+4}" font-size="11" fill="${sub}">${iv(c[1],c[2])}</text>`}
+else h+=`<text x="${L+6}" y="${y+4}" font-size="12" fill="${sub}">?</text>`;
+h+='</g>'});
+s.innerHTML=h;
+s.querySelectorAll('.pb').forEach(g=>g.addEventListener('click',()=>{if(mode!=='exp')return;showPer(+g.dataset.p)}));
+s.querySelectorAll('.cr').forEach(g=>{const f=()=>{if(mode==='exp')pick(+g.dataset.c)};g.addEventListener('click',f);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
+}
+function showPer(i){const p=P[i];sel=[];draw();
+info.innerHTML=`<h2>${esc(p[0])} <span class="big">${iv(p[1],p[2])}</span></h2>`+(p[4]?`<div class="gen">${p[4].map(g=>`<div><b>${esc(g[0])}</b>${esc(g[1])}</div>`).join('')}</div>`:`<p class="muted" style="margin:0">Duración: ${(p[2]-p[1]).toLocaleString('es-ES')} años. Para restar con años antes de Cristo: ${fmt(p[2])} − (${fmt(p[1])}) = ${(p[2]-p[1]).toLocaleString('es-ES')}.</p>`)}
+function pick(i){if(sel.length===2)sel=[];if(!sel.includes(i))sel.push(i);draw();const A=C[sel[0]];
+if(sel.length===1){info.innerHTML=`<h2>${esc(A[0])} <span class="big">${iv(A[1],A[2])}</span></h2><p class="muted" style="margin:0">Vivió ${A[2]-A[1]} años. Nació en ${esc(perOf(A[1])[0])} y murió en ${esc(perOf(A[2])[0])}. Pulsa otro compositor para comparar.</p>`;return}
+const B=C[sel[1]],lo=Math.max(A[1],B[1]),hi=Math.min(A[2],B[2]);
+info.innerHTML=`<h2>${esc(A[0])} ∩ ${esc(B[0])}</h2><p class="big" style="margin:4px 0">${iv(A[1],A[2])} ∩ ${iv(B[1],B[2])} = ${lo<=hi?iv(lo,hi):'∅'}</p><p class="muted" style="margin:0">${lo<=hi?`Coincidieron en vida ${hi-lo} años. La unión es ${iv(Math.min(A[1],B[1]),Math.max(A[2],B[2]))}.`:'No coincidieron en vida: los intervalos no se cortan.'}</p>`}
+const iA=document.getElementById('iA'),iB=document.getElementById('iB'),iP=document.getElementById('iP'),fb=document.getElementById('fb');
+iP.innerHTML='<option value="">Elige…</option>'+P.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('');
+function next(){const left=C.map((_,i)=>i).filter(i=>!placed.has(i));if(!left.length){document.getElementById('pq').textContent='¡Recta completa!';fb.className='fb ok';fb.textContent='Has colocado a los 16. Pasa a Explorar y compara sus vidas.';cur=-1;draw();return}
+cur=left.filter(i=>i!==cur)[Math.floor(Math.random()*Math.max(1,left.length-1))]??left[0];document.getElementById('pq').textContent='Coloca a '+C[cur][0];iA.value='';iB.value='';iP.value='';draw()}
+const num=v=>{const t=v.trim().replace('−','-');return/^-?\d+$/.test(t)?+t:NaN};
+document.getElementById('chk').addEventListener('click',()=>{if(cur<0)return;const a=num(iA.value),b=num(iB.value),p=iP.value;
+if(isNaN(a)||isNaN(b)||p===''){fb.className='fb bad';fb.textContent='Completa los dos años (solo números) y elige un periodo.';return}
+const c=C[cur],errs=[];if(a!==c[1])errs.push('el año de nacimiento');if(b!==c[2])errs.push('el año de muerte');if(P[+p]!==perOf(c[1]))errs.push('el periodo');
+if(a>b){fb.className='fb bad';fb.textContent='El extremo izquierdo de un intervalo tiene que ser menor que el derecho.';return}
+if(errs.length){fb.className='fb bad';fb.textContent='Revisa '+errs.join(' y ')+'. Consulta las fechas en el Padlet.';return}
+placed.add(cur);document.getElementById('nOk').textContent=placed.size;fb.className='fb ok';fb.textContent='¡Bien! '+c[0]+' = '+iv(c[1],c[2])+(c[2]<perOf(c[1])[2]?', y su vida cabe entera en '+perOf(c[1])[0]+'.':', y su vida se sale de '+perOf(c[1])[0]+'.');setTimeout(next,1400)});
+document.getElementById('skip').addEventListener('click',()=>{fb.textContent='';next()});
+document.getElementById('reset').addEventListener('click',()=>{placed.clear();document.getElementById('nOk').textContent=0;fb.textContent='';cur=0;next()});
+[iA,iB].forEach(e=>e.addEventListener('input',()=>{fb.textContent=''}));
+function setMode(m){mode=m;sel=[];document.getElementById('tExp').setAttribute('aria-pressed',m==='exp');document.getElementById('tPra').setAttribute('aria-pressed',m==='pra');document.getElementById('exp').hidden=m!=='exp';document.getElementById('pra').hidden=m!=='pra';document.getElementById('hint').textContent=m==='exp'?'Pulsa un periodo o dos compositores':'El compositor que toca está en coral';if(m==='pra'&&cur>=0&&!placed.size)next();else draw()}
+document.getElementById('tExp').addEventListener('click',()=>setMode('exp'));
+document.getElementById('tPra').addEventListener('click',()=>setMode('pra'));
+function size(){fig.style.setProperty('--h',(s.parentElement.clientWidth<560?560:640)+'px')}
+const ro=new ResizeObserver(()=>{size();draw()});ro.observe(fig);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+size();draw();
+}
+</script>
+</body>
+</html>

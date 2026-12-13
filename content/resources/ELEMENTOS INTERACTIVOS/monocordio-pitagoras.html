@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El monocordio de Pitágoras</title>
+<style>
+  :root{
+    --bg:#fbfaf7; --ink:#1f2328; --muted:#5b6470; --line:#d9d4ca;
+    --wood:#c99a62; --wood2:#a87a45; --string:#3a3a3a;
+    --accent:#2f6f5e; --accent-soft:#e3f0eb; --warn:#a4462f; --warn-soft:#f6e6e1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  .wrap{max-width:920px;margin:0 auto;padding:20px 16px 32px}
+  h1{font-size:1.45rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .tabs{display:flex;gap:8px;margin:0 0 14px}
+  .tab{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit}
+  .tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  svg{width:100%;height:auto;display:block;touch-action:none}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+  button.b{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+  button.b:hover{border-color:var(--accent)}
+  button.b.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.b:focus-visible,.tab:focus-visible{outline:3px solid #9cc9bb;outline-offset:2px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .stat .k{font-size:.8rem;color:var(--muted)}
+  .stat .v{font-size:1.35rem;font-weight:650;margin-top:2px}
+  .stat.hl{background:var(--accent-soft);border-color:#b9d9cd}
+  .note{margin-top:12px;color:var(--muted);font-size:.92rem}
+  .feedback{margin-top:12px;padding:10px 12px;border-radius:8px;display:none}
+  .feedback.ok{display:block;background:var(--accent-soft);color:#1d4d40}
+  .feedback.ko{display:block;background:var(--warn-soft);color:var(--warn)}
+  .score{color:var(--muted);font-size:.92rem;margin-top:8px}
+  table{border-collapse:collapse;width:100%;margin-top:14px;font-size:.95rem}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  th{background:#f3f0ea}
+  @media (max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>El monocordio de Pitágoras</h1>
+  <p class="sub">Mueve el puente para acortar la cuerda y escucha cómo cambia el sonido. La cuerda está dividida en 12 partes iguales, como en el monocordio de Pitágoras.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-exp" aria-selected="true">Explorar</button>
+    <button class="tab" role="tab" id="t-pra" aria-selected="false">Practicar</button>
+  </div>
+
+  <div class="card">
+    <svg id="mono" viewBox="0 0 860 190" role="img" aria-label="Monocordio: una cuerda sobre una caja de madera con un puente móvil">
+      <rect x="20" y="105" width="820" height="60" rx="8" fill="var(--wood)"/>
+      <rect x="20" y="150" width="820" height="15" rx="4" fill="var(--wood2)"/>
+      <g id="ticks"></g>
+      <rect x="44" y="70" width="10" height="38" fill="#6b4a26"/>
+      <rect x="806" y="70" width="10" height="38" fill="#6b4a26"/>
+      <line id="strFull" x1="49" y1="78" x2="811" y2="78" stroke="#bbb" stroke-width="2" stroke-dasharray="5 5"/>
+      <line id="strPlay" x1="49" y1="78" x2="811" y2="78" stroke="var(--string)" stroke-width="3"/>
+      <g id="bridge" style="cursor:grab" tabindex="0" role="slider" aria-label="Puente" aria-valuemin="1" aria-valuemax="12">
+        <polygon id="bridgeShape" points="0,0 -11,30 11,30" fill="var(--accent)"/>
+        <rect x="-22" y="-10" width="44" height="50" fill="transparent"/>
+      </g>
+      <text id="bridgeLabel" x="0" y="58" text-anchor="middle" font-size="15" font-weight="600" fill="var(--accent)"></text>
+    </svg>
+
+    <div id="explore">
+      <div class="controls">
+        <button class="b" data-frac="1">Cuerda entera</button>
+        <button class="b" data-frac="0.75">Punto 9 · 3/4</button>
+        <button class="b" data-frac="0.6666667">Punto 8 · 2/3</button>
+        <button class="b" data-frac="0.5">Punto 6 · 1/2</button>
+      </div>
+      <div class="controls">
+        <button class="b primary" id="playShort">▶ Tocar la parte que vibra</button>
+        <button class="b" id="playFull">▶ Tocar la cuerda entera</button>
+        <button class="b" id="playBoth">▶ Las dos a la vez</button>
+      </div>
+      <div class="grid">
+        <div class="stat"><div class="k">Longitud que vibra</div><div class="v" id="vLen">12/12</div></div>
+        <div class="stat"><div class="k">Fracción de la cuerda</div><div class="v" id="vFrac">1</div></div>
+        <div class="stat"><div class="k">Razón de frecuencias</div><div class="v" id="vRatio">1/1</div></div>
+        <div class="stat hl"><div class="k">Intervalo</div><div class="v" id="vInt">Unísono</div></div>
+      </div>
+      <p class="note">Fíjate: si la cuerda mide la mitad, la frecuencia es el doble. Longitud y frecuencia son <strong>inversamente proporcionales</strong>. Por eso la razón de frecuencias es la fracción de la cuerda dada la vuelta.</p>
+      <table aria-label="Resumen de los intervalos de Pitágoras">
+        <thead><tr><th>Punto</th><th>Fracción de la cuerda</th><th>Razón de frecuencias</th><th>Intervalo</th><th>Nombre griego</th></tr></thead>
+        <tbody>
+          <tr><td>9</td><td>9/12 = 3/4</td><td>4/3</td><td>Cuarta</td><td>Diatesarón</td></tr>
+          <tr><td>8</td><td>8/12 = 2/3</td><td>3/2</td><td>Quinta</td><td>Diapente</td></tr>
+          <tr><td>6</td><td>6/12 = 1/2</td><td>2/1</td><td>Octava</td><td>Diapasón</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div id="practice" hidden>
+      <p style="margin:14px 0 4px"><strong>¿Qué intervalo suena?</strong> Escucha primero la cuerda entera y después la cuerda acortada. Elige el intervalo y la fracción de la cuerda.</p>
+      <div class="controls">
+        <button class="b primary" id="pPlay">▶ Escuchar</button>
+        <button class="b" id="pNew">Nueva pregunta</button>
+      </div>
+      <div class="controls" id="pOpts">
+        <button class="b" data-ans="0.75">Cuarta · 3/4 de la cuerda</button>
+        <button class="b" data-ans="0.6666667">Quinta · 2/3 de la cuerda</button>
+        <button class="b" data-ans="0.5">Octava · 1/2 de la cuerda</button>
+      </div>
+      <div class="feedback" id="pFb" role="status" aria-live="polite"></div>
+      <div class="score" id="pScore">Aciertos: 0 de 0</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const X0=49, X1=811, L=X1-X0, F0=196; // sol3: grave y agradable
+  const svg=document.getElementById('mono');
+  const bridge=document.getElementById('bridge');
+  const label=document.getElementById('bridgeLabel');
+  const strPlay=document.getElementById('strPlay');
+  const ticks=document.getElementById('ticks');
+  let frac=1, mode='exp';
+
+  // marcas de las 12 partes (medidas desde la cejuela derecha)
+  for(let i=0;i<=12;i++){
+    const x=X1-L*i/12;
+    const major=(i===6||i===8||i===9||i===12);
+    ticks.insertAdjacentHTML('beforeend',
+      `<line x1="${x}" y1="108" x2="${x}" y2="${major?128:120}" stroke="#5a3d1d" stroke-width="${major?2:1}"/>`+
+      `<text x="${x}" y="144" text-anchor="middle" font-size="${major?14:11}" font-weight="${major?700:400}" fill="#3b2812">${i}</text>`);
+  }
+
+  const known=[[1,'1/1','Unísono'],[0.75,'4/3','Cuarta'],[0.6666667,'3/2','Quinta'],[0.5,'2/1','Octava']];
+  function fracText(f){
+    const p=Math.round(f*12);
+    const g=(a,b)=>b?g(b,a%b):a; const d=g(p,12);
+    return {parts:p, simp:(p/d)+'/'+(12/d), ratio:(12/d)+'/'+(p/d)};
+  }
+  function render(){
+    const x=X1-L*frac;
+    bridge.setAttribute('transform',`translate(${x},78)`);
+    strPlay.setAttribute('x1',x);
+    const t=fracText(frac);
+    const match=known.find(k=>Math.abs(k[0]-frac)<0.01);
+    label.setAttribute('x',x);
+    label.textContent= mode==='pra' ? '' : (t.parts===12?'Cuerda entera':'Punto '+t.parts);
+    bridge.setAttribute('aria-valuenow',t.parts);
+    bridge.setAttribute('aria-valuetext',t.parts+' de 12 partes');
+    if(mode==='exp'){
+      document.getElementById('vLen').textContent=t.parts+'/12';
+      document.getElementById('vFrac').textContent= t.parts===12?'1':t.simp;
+      document.getElementById('vRatio').textContent= t.parts===12?'1/1':t.ratio;
+      document.getElementById('vInt').textContent= match?match[2]:'Disonante para Pitágoras';
+    }
+  }
+  function setFrac(f){ frac=Math.min(1,Math.max(6/12,Math.round(f*12)/12)); render(); }
+
+  // arrastrar el puente (encaja en las 12 divisiones, entre 6 y 12)
+  let drag=false;
+  function toFrac(evt){
+    const pt=svg.createSVGPoint(); pt.x=evt.clientX; pt.y=evt.clientY;
+    const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    return (X1-p.x)/L;
+  }
+  bridge.addEventListener('pointerdown',e=>{ if(mode==='pra')return; drag=true; bridge.setPointerCapture(e.pointerId); });
+  bridge.addEventListener('pointermove',e=>{ if(drag) setFrac(toFrac(e)); });
+  bridge.addEventListener('pointerup',()=>{ if(drag){drag=false; pluck(F0/frac);} });
+  bridge.addEventListener('keydown',e=>{
+    if(mode==='pra')return;
+    if(e.key==='ArrowLeft'){setFrac(frac+1/12);e.preventDefault();}
+    if(e.key==='ArrowRight'){setFrac(frac-1/12);e.preventDefault();}
+    if(e.key===' '||e.key==='Enter'){pluck(F0/frac);e.preventDefault();}
+  });
+
+  // sonido de cuerda pulsada
+  let ctx=null;
+  function ac(){ if(!ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; ctx=new C(); } if(ctx.state==='suspended') ctx.resume(); return ctx; }
+  function pluck(freq,when=0){
+    const c=ac(); if(!c) return;
+    const t=c.currentTime+when, out=c.createGain();
+    out.gain.setValueAtTime(0.0001,t);
+    out.gain.exponentialRampToValueAtTime(0.35,t+0.01);
+    out.gain.exponentialRampToValueAtTime(0.0001,t+2.2);
+    out.connect(c.destination);
+    [[1,1],[2,0.45],[3,0.22],[4,0.1]].forEach(([h,a])=>{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type='sine'; o.frequency.value=freq*h; g.gain.value=a;
+      o.connect(g); g.connect(out); o.start(t); o.stop(t+2.3);
+    });
+  }
+  document.querySelectorAll('[data-frac]').forEach(b=>b.addEventListener('click',()=>{ setFrac(+b.dataset.frac); pluck(F0/frac); }));
+  document.getElementById('playShort').onclick=()=>pluck(F0/frac);
+  document.getElementById('playFull').onclick=()=>pluck(F0);
+  document.getElementById('playBoth').onclick=()=>{ pluck(F0); pluck(F0/frac); };
+
+  // modo practicar
+  let target=null, ok=0, total=0, answered=false;
+  const fb=document.getElementById('pFb');
+  const opts=[0.75,0.6666667,0.5], names={0.75:'una cuarta',0.6666667:'una quinta',0.5:'una octava'}, ratios={0.75:'4/3',0.6666667:'3/2',0.5:'2/1'};
+  function newQ(){
+    let n; do{ n=opts[Math.floor(Math.random()*3)]; }while(n===target);
+    target=n; answered=false; fb.className='feedback'; fb.textContent='';
+    frac=1; render();
+  }
+  function playQ(){ pluck(F0); pluck(F0/target,0.9); }
+  document.getElementById('pPlay').onclick=playQ;
+  document.getElementById('pNew').onclick=()=>{ newQ(); playQ(); };
+  document.querySelectorAll('[data-ans]').forEach(b=>b.addEventListener('click',()=>{
+    if(target===null) newQ();
+    const a=+b.dataset.ans;
+    if(!answered){ total++; if(a===target) ok++; answered=true; }
+    setFrac(target);
+    if(a===target){
+      fb.className='feedback ok';
+      fb.textContent='¡Correcto! Es '+names[target]+': la cuerda vibra en '+fracText(target).simp+' de su longitud y la frecuencia se multiplica por '+ratios[target]+'.';
+    }else{
+      fb.className='feedback ko';
+      fb.textContent='No es esa. Era '+names[target]+' ('+fracText(target).simp+' de la cuerda). Vuelve a escucharla y compárala con la tuya.';
+    }
+    document.getElementById('pScore').textContent='Aciertos: '+ok+' de '+total;
+  }));
+
+  // pestañas
+  function setMode(m){
+    mode=m;
+    document.getElementById('t-exp').setAttribute('aria-selected',m==='exp');
+    document.getElementById('t-pra').setAttribute('aria-selected',m==='pra');
+    document.getElementById('explore').hidden=(m!=='exp');
+    document.getElementById('practice').hidden=(m!=='pra');
+    if(m==='pra'){ target=null; newQ(); } else { setFrac(1); }
+    render();
+  }
+  document.getElementById('t-exp').onclick=()=>setMode('exp');
+  document.getElementById('t-pra').onclick=()=>setMode('pra');
+
+  render();
+})();
+</script>
+</body>
+</html>
